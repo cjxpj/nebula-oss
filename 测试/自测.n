@@ -1,0 +1,48 @@
+$引入 对象存储$
+
+[函数]检查 条件 名
+如果:%条件%!=true
+    $报错 "对象存储自测失败：%名%"$
+
+[函数]相等 实际 期望 名
+如果:%实际%!=%期望%
+    $报错 "对象存储自测失败：%名% 期望[%期望%] 实际[%实际%]"$
+
+[函数]主
+端点:http://127.0.0.1:19090
+配:$对象存储.配置 s3 us-test-1 %端点% test-bucket TESTKEY123 TESTSECRET456$
+脱:$对象存储.配置$
+含:$查找字 %脱% TESTSECRET456$
+$相等 %含% -1 脱敏不含密钥$
+_:$对象存储.上传文本 "你好 S3 测试" "dir/hello world+中文~.txt"$
+文:$对象存储.下载文本 "dir/hello world+中文~.txt"$
+$相等 %文% "你好 S3 测试" 文本往返$
+在:$对象存储.是否存在 "dir/hello world+中文~.txt"$
+$相等 %在% true 存在为真$
+在2:$对象存储.是否存在 "no/such.txt"$
+$相等 %在2% false 不存在为假$
+空前缀:
+列:$对象存储.列举 %空前缀%$
+列数:$JSON长度 %列%$
+如果:%列数%<1
+    $报错 "对象存储自测失败：列举为空"$
+如果尾
+址:$对象存储.签名链接 "dir/hello world+中文~.txt" 300$
+预:$访问 %址%$
+$相等 %预% "你好 S3 测试" 预签名访问$
+$创建文件夹 private/对象存储自测$
+内容:二进制ABCD hello
+_写:$写文件 private/对象存储自测/up.bin %内容%$
+_:$对象存储.上传 private/对象存储自测/up.bin "bin/up.bin" application/octet-stream$
+下:$对象存储.下载 "bin/up.bin" private/对象存储自测/down.bin$
+原:$读文件SHA256 private/对象存储自测/up.bin$
+下哈:$读文件SHA256 private/对象存储自测/down.bin$
+$相等 %下哈% %原% 预签名下载一致$
+_:$对象存储.删除 "dir/hello world+中文~.txt"$
+删后:$对象存储.是否存在 "dir/hello world+中文~.txt"$
+$相等 %删后% false 删除生效$
+$删除文件夹 private/对象存储自测$
+$打印 对象存储自测通过$
+
+[f]main
+$主$
