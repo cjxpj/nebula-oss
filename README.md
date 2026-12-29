@@ -2,7 +2,7 @@
 
 S3 兼容对象存储云库（SigV4）：AWS S3、MinIO 及兼容 S3 协议的端点。
 
-- 版本：1.0.2
+- 版本：1.0.3
 - 地址：`github.com/cjxpj/nebula-oss`
 
 ## 引入
