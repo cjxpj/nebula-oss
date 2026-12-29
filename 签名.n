@@ -1,13 +1,13 @@
 // S3 SigV4 签名纯函数：规范 URI/查询、Canonical Request、StringToSign 与预签名。
 
 // 无分隔符拼串（空分隔符传给字符拼接会得到空串，用占位符拼接后删除）。
-[函数]OSS拼串 组
+[函数]OSS拼串 组=[文本]
 合:$字符拼接 __OSS_JOIN__ %组%$
 空串:
 $替换 %合% __OSS_JOIN__ %空串%$
 
 // 从端点中取主机（host 或 host:port）。
-[函数]OSS主机 端点
+[函数]OSS主机 端点=文本
 原:$去除右 %端点% /$
 位:$查找字 %原% ://$
 如果:%位%<0
@@ -18,7 +18,7 @@ $替换 %合% __OSS_JOIN__ %空串%$
 $截取 %原% %起%$
 
 // 对象键按 / 分段做严格 RFC3986 编码后拼回；返回 /桶/键 形式的规范 URI。
-[函数]OSS对象URI 桶 对象键
+[函数]OSS对象URI 桶=文本 对象键=文本
 键:$去除左 %对象键% /$
 段组:$分割 / %键%$
 编组:@[]
@@ -35,7 +35,7 @@ $截取 %原% %起%$
 $OSS拼串 %组%$
 
 // 桶级规范 URI：/桶。
-[函数]OSSBucketURI 桶
+[函数]OSSBucketURI 桶=文本
 组:@[]
 组+::/
 组+::%桶%
@@ -44,15 +44,15 @@ $OSS拼串 %组%$
 // 当前时间的 UTC 签名时间戳与日期（不依赖本机时区）。
 [函数]OSS时钟
 ts:$当前时间戳$
-amz:$时区转换 %ts% UTC UTC "%Y%m%dT%H%M%SZ"$
-日:$时区转换 %ts% UTC UTC "%Y%m%d"$
+amz:$时区转换 %ts% UTC UTC %Y%m%dT%H%M%SZ$
+日:$时区转换 %ts% UTC UTC %Y%m%d$
 @{
     amzDate::%amz%
     date::%日%
 }
 
 // 计算 SigV4 签名：返回 {signature, scope} JSON 文本。日期/区域/密钥由调用方传入。
-[函数]OSS计算签名 规范请求 签时 日期 区域 密钥
+[函数]OSS计算签名 规范请求=文本 签时=文本 日期=文本 区域=文本 密钥=文本
 散:$sha256 %规范请求%$
 散文:$编码 十六进制 %散%$
 范围组:@[]
@@ -84,7 +84,7 @@ kSign:$HMAC_SHA256 %kService% aws4_request$
 }
 
 // 普通请求签名：返回 Authorization 值。
-[函数]OSS授权头 方法 规范URI 规范查询 主机 内容类型 载荷哈希 签时 日期 区域 访问键 密钥
+[函数]OSS授权头 方法=文本 规范URI=文本 规范查询=文本 主机=文本 内容类型=文本 载荷哈希=文本 签时=文本 日期=文本 区域=文本 访问键=文本 密钥=文本
 换:$解码 十六进制 0a$
 头行组:@[]
 签名头组:@[]
@@ -148,21 +148,21 @@ kSign:$HMAC_SHA256 %kService% aws4_request$
 $OSS拼串 %授组%$
 
 // 构建 list-type=2 查询串（规范查询与请求 URL 共用）：continuation-token/list-type/prefix 字典序。
-[函数]OSS列举查询 前缀 延续令牌
+[函数]OSS列举查询 前缀=文本 延续令牌=文本
 对组:@[]
 如果:%延续令牌%!=
     值:$URL规范编码 %延续令牌%$
-    对组:$JSON追加文本 %对组% "continuation-token=%值%"$
+    对组+::continuation-token=%值%
 如果尾
 对组+::list-type=2
 如果:%前缀%!=
     值:$URL规范编码 %前缀%$
-    对组:$JSON追加文本 %对组% "prefix=%值%"$
+    对组+::prefix=%值%
 如果尾
 $字符拼接 & %对组%$
 
 // 预签名 GET URL：有效期秒（1..604800）。
-[函数]OSS预签名 端点 区域 桶 访问键 密钥 对象键 有效期
+[函数]OSS预签名 端点=文本 区域=文本 桶=文本 访问键=文本 密钥=文本 对象键=文本 有效期=整数
 时:$OSS时钟$
 签时:$JSON解析 %时% amzDate$
 日期:$JSON解析 %时% date$
@@ -183,11 +183,11 @@ uri:$OSS对象URI %桶% %对象键%$
 日编:$URL规范编码 %签时%$
 效编:$URL规范编码 %有效期%$
 对组:@[]
-对组:$JSON追加文本 %对组% "X-Amz-Algorithm=AWS4-HMAC-SHA256"$
-对组:$JSON追加文本 %对组% "X-Amz-Credential=%凭编%"$
-对组:$JSON追加文本 %对组% "X-Amz-Date=%日编%"$
-对组:$JSON追加文本 %对组% "X-Amz-Expires=%效编%"$
-对组:$JSON追加文本 %对组% "X-Amz-SignedHeaders=host"$
+对组+::X-Amz-Algorithm=AWS4-HMAC-SHA256
+对组+::X-Amz-Credential=%凭编%
+对组+::X-Amz-Date=%日编%
+对组+::X-Amz-Expires=%效编%
+对组+::X-Amz-SignedHeaders=host
 查询:$字符拼接 & %对组%$
 换:$解码 十六进制 0a$
 组H:@[]
@@ -211,8 +211,8 @@ uri:$OSS对象URI %桶% %对象键%$
 尾组:@[]
 尾组+::%端点%
 尾组+::%uri%
-尾组:$JSON追加文本 %尾组% "?"$
+尾组+::?
 尾组+::%查询%
-尾组:$JSON追加文本 %尾组% "&X-Amz-Signature="$
+尾组+::&X-Amz-Signature=
 尾组+::%签.signature%
 $OSS拼串 %尾组%$
